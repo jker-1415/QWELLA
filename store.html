@@ -1,0 +1,1307 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QWELLA | Store Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --green: #0b3d2b;
+  --orange: #ffa51b;
+  --cream: #f7f8f4;
+  --white: #ffffff;
+  --muted: #718077;
+  --border: #e1e8e1;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--cream);
+  color: var(--green);
+}
+
+button, input, select { font-family: inherit; }
+button { cursor: pointer; }
+
+header {
+  background: var(--green);
+  color: white;
+  padding: 25px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.logo {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 4px;
+}
+
+.logo span { color: var(--orange); }
+
+.header-subtitle {
+  color: #dce8df;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.container {
+  max-width: 1250px;
+  margin: auto;
+  padding: 30px 22px;
+}
+
+.login-wrapper {
+  min-height: calc(100vh - 100px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 460px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 35px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.07);
+  text-align: center;
+}
+
+.login-icon {
+  font-size: 55px;
+  margin-bottom: 12px;
+}
+
+.login-card h1 {
+  margin: 8px 0;
+  font-size: 27px;
+}
+
+.login-description {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+.form-group {
+  text-align: left;
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  display: block;
+  font-weight: bold;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.form-group select,
+.form-group input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #d6e0d8;
+  border-radius: 11px;
+  font-size: 15px;
+  outline: none;
+  background: white;
+  color: var(--green);
+}
+
+.form-group select:focus,
+.form-group input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(11,61,43,.08);
+}
+
+.login-button {
+  width: 100%;
+  border: none;
+  background: var(--green);
+  color: white;
+  padding: 15px;
+  border-radius: 12px;
+  font-weight: bold;
+  font-size: 15px;
+  margin-top: 8px;
+  transition: .25s;
+}
+
+.login-button:hover {
+  background: #14583d;
+  transform: translateY(-2px);
+}
+
+.login-button:disabled {
+  opacity: .6;
+  cursor: wait;
+  transform: none;
+}
+
+.login-error {
+  color: #b3261e;
+  font-size: 13px;
+  margin-top: 15px;
+  min-height: 18px;
+  line-height: 1.5;
+}
+
+.demo-note {
+  margin-top: 22px;
+  background: #f1f5ef;
+  padding: 13px;
+  border-radius: 10px;
+  color: #64746a;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.dashboard { display: none; }
+
+.dashboard-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+
+.dashboard-heading h1 {
+  margin: 0 0 7px;
+  font-size: 28px;
+}
+
+.dashboard-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.logout-button {
+  background: white;
+  border: 1px solid var(--border);
+  color: var(--green);
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+.logout-button:hover { background: #f0f4ef; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  padding: 22px;
+  box-shadow: 0 4px 15px rgba(0,0,0,.04);
+}
+
+.stat-card p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.stat-card h2 {
+  margin: 0;
+  font-size: 30px;
+}
+
+.orders-section {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 23px;
+  box-shadow: 0 4px 15px rgba(0,0,0,.04);
+}
+
+.orders-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.orders-heading h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.live-label {
+  background: #e0f3e5;
+  color: #176331;
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.order-card {
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 19px;
+  animation: appear .35s ease;
+}
+
+.order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.queue-number {
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.status {
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.status.queued {
+  background: #fff0d2;
+  color: #805000;
+}
+
+.status.preparing {
+  background: #e4efff;
+  color: #28558c;
+}
+
+.status.ready {
+  background: #e0f3e5;
+  color: #176331;
+}
+
+.customer-info {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 12px 0;
+}
+
+.order-items {
+  background: #f7f8f4;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.order-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+
+.order-total {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.order-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.order-actions button {
+  border: none;
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-weight: bold;
+  font-size: 12px;
+}
+
+.prepare-button {
+  background: var(--green);
+  color: white;
+}
+
+.prepare-button:hover { background: #14583d; }
+
+.ready-button {
+  background: var(--orange);
+  color: var(--green);
+}
+
+.ready-button:hover { background: #f2a000; }
+
+.completed-label {
+  color: #176331;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.estimate-time {
+  background: #fff8e8;
+  border: 1px solid #ffe1a3;
+  color: #805000;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+.estimate-time span {
+  display: block;
+  font-size: 11px;
+  font-weight: normal;
+  margin-top: 4px;
+}
+
+.estimate-input-area {
+  background: #f1f5ef;
+  border: 1px solid #dce7dd;
+  padding: 14px;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+
+.estimate-input-area label {
+  display: block;
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.estimate-input-area input {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #ccd9ce;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 9px;
+  color: var(--green);
+}
+
+.confirm-estimate-button {
+  width: 100%;
+  padding: 11px;
+  background: var(--green);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.confirm-estimate-button:hover { background: #14583d; }
+
+.cancel-estimate-button {
+  width: 100%;
+  padding: 9px;
+  margin-top: 6px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.estimate-error {
+  color: #b3261e;
+  font-size: 12px;
+  margin-top: 7px;
+}
+
+.empty-orders {
+  text-align: center;
+  color: var(--muted);
+  padding: 45px 15px;
+  line-height: 1.7;
+}
+
+.empty-orders div {
+  font-size: 42px;
+  margin-bottom: 10px;
+}
+
+.footer-note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 25px;
+}
+
+.connection-note {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 12px;
+  text-align: right;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 650px) {
+  header { padding: 22px 6%; }
+  .container { padding: 22px 15px; }
+  .login-card { padding: 27px 20px; }
+  .stats { grid-template-columns: 1fr; gap: 10px; }
+  .stat-card { padding: 17px; }
+  .stat-card h2 { font-size: 25px; }
+  .orders-section { padding: 16px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <div class="logo">QWELLA<span>.</span></div>
+    <div class="header-subtitle">STORE MANAGEMENT SYSTEM</div>
+  </div>
+  <div class="header-subtitle">Campus Food Ordering</div>
+</header>
+
+<main class="container">
+
+  <!-- LOGIN SCREEN -->
+
+  <section class="login-wrapper" id="loginScreen">
+    <div class="login-card">
+
+      <div class="login-icon">🏪</div>
+
+      <h1>Store Staff Login</h1>
+
+      <p class="login-description">
+        Select Your Building And Enter Your Assigned
+        Supabase Staff Account To Continue.
+      </p>
+
+      <div class="form-group">
+        <label for="buildingSelect">Select Your Building</label>
+
+        <select id="buildingSelect">
+          <option value="">Choose Your Building</option>
+          <option value="BH">BH</option>
+          <option value="Kalinaw">Kalinaw</option>
+          <option value="KH">KH</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="staffEmail">Staff Email</label>
+        <input
+          type="email"
+          id="staffEmail"
+          placeholder="Enter Your Staff Email"
+          autocomplete="username"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="staffPassword">Password</label>
+        <input
+          type="password"
+          id="staffPassword"
+          placeholder="Enter Your Password"
+          autocomplete="current-password"
+        >
+      </div>
+
+      <button class="login-button" id="loginButton">
+        Enter Store Dashboard
+      </button>
+
+      <div class="login-error" id="loginError"></div>
+
+      <div class="demo-note">
+        <strong>STAFF LOGIN INFORMATION</strong><br>
+        Use The Email And Password Of Your Assigned
+        Supabase Staff Account. Select The Building
+        Assigned To Your Canteen.
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- STORE DASHBOARD -->
+
+  <section class="dashboard" id="dashboard">
+
+    <div class="dashboard-heading">
+      <div>
+        <h1 id="dashboardTitle">Canteen Dashboard</h1>
+        <p id="buildingLabel">Building: BH</p>
+      </div>
+
+      <button class="logout-button" id="logoutButton">
+        Log Out
+      </button>
+    </div>
+
+    <div class="stats">
+
+      <div class="stat-card">
+        <p>Queued Orders</p>
+        <h2 id="queuedCount">0</h2>
+      </div>
+
+      <div class="stat-card">
+        <p>Preparing Orders</p>
+        <h2 id="preparingCount">0</h2>
+      </div>
+
+      <div class="stat-card">
+        <p>Completed Orders</p>
+        <h2 id="readyCount">0</h2>
+      </div>
+
+    </div>
+
+    <section class="orders-section">
+
+      <div class="orders-heading">
+        <h2>Incoming Orders</h2>
+        <span class="live-label">LIVE ORDERS</span>
+      </div>
+
+      <div class="order-list" id="orderList"></div>
+
+      <div class="connection-note" id="connectionNote">
+        Connecting To Supabase...
+      </div>
+
+    </section>
+
+    <div class="footer-note">
+      QWELLA Store Management · Connected Version
+    </div>
+
+  </section>
+
+</main>
+
+
+<script>
+
+// ========================================
+// SUPABASE CONFIGURATION
+// ========================================
+
+const SUPABASE_URL = "https://dnifmycfavvqssykkbwa.supabase.co";
+
+// KEEP YOUR EXISTING PLACEHOLDER KEY UNCHANGED.
+// Use The Same Publishable Key As Your Customer Website.
+
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_S58KIhM2NmR0LTMBZEypdQ_IEeFfWll";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+
+// ========================================
+// BUILDING AND CANTEEN MAPPING
+// ========================================
+
+const buildingMap = {
+  "canteen_1": {
+    building: "BH",
+    name: "Canteen 1"
+  },
+
+  "canteen_2": {
+    building: "Kalinaw",
+    name: "Canteen 2"
+  },
+
+  "canteen_3": {
+    building: "KH",
+    name: "Canteen 3"
+  }
+};
+
+
+// ========================================
+// CURRENT SESSION
+// ========================================
+
+let activeCanteenId = null;
+let activeCanteen = null;
+let activeBuilding = null;
+
+let orders = [];
+let pollingTimer = null;
+let loadingOrders = false;
+
+
+// ========================================
+// HTML ELEMENTS
+// ========================================
+
+const loginScreen = document.getElementById("loginScreen");
+const dashboard = document.getElementById("dashboard");
+
+const buildingSelect = document.getElementById("buildingSelect");
+const staffEmail = document.getElementById("staffEmail");
+const staffPassword = document.getElementById("staffPassword");
+
+const loginError = document.getElementById("loginError");
+const loginButton = document.getElementById("loginButton");
+
+const orderList = document.getElementById("orderList");
+const connectionNote = document.getElementById("connectionNote");
+
+
+// ========================================
+// BASIC HTML ESCAPING
+// ========================================
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, function(character) {
+    const replacements = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    };
+
+    return replacements[character];
+  });
+}
+
+
+// ========================================
+// LOGIN FUNCTION
+// ========================================
+
+loginButton.onclick = async function() {
+
+  const building = buildingSelect.value;
+  const email = staffEmail.value.trim();
+  const password = staffPassword.value;
+
+  loginError.textContent = "";
+
+  if (!building) {
+    loginError.textContent = "Please Select Your Building.";
+    buildingSelect.focus();
+    return;
+  }
+
+  if (!email || !password) {
+    loginError.textContent = "Please Enter Your Staff Email And Password.";
+    return;
+  }
+
+  loginButton.disabled = true;
+  loginButton.textContent = "Signing In...";
+
+  try {
+
+    // AUTHENTICATE STAFF ACCOUNT
+
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+
+    if (error) throw error;
+
+    // GET STAFF MEMBER'S ASSIGNED CANTEEN
+
+    const { data: canteenId, error: canteenError } =
+      await supabaseClient.rpc("current_staff_canteen_id");
+
+    if (canteenError) throw canteenError;
+
+    if (!canteenId || !buildingMap[canteenId]) {
+      throw new Error(
+        "This Staff Account Has No Valid Canteen Assignment."
+      );
+    }
+
+    const assignedCanteen = buildingMap[canteenId];
+
+    // CHECK SELECTED BUILDING AGAINST STAFF ASSIGNMENT
+
+    if (assignedCanteen.building !== building) {
+      await supabaseClient.auth.signOut();
+
+      throw new Error(
+        "The Selected Building Does Not Match Your Assigned Canteen."
+      );
+    }
+
+    activeCanteenId = canteenId;
+    activeCanteen = assignedCanteen.name;
+    activeBuilding = assignedCanteen.building;
+
+    // SHOW DASHBOARD
+
+    loginScreen.style.display = "none";
+    dashboard.style.display = "block";
+
+    document.getElementById("dashboardTitle").textContent =
+      activeCanteen + " Dashboard";
+
+    document.getElementById("buildingLabel").textContent =
+      "Building: " + activeBuilding;
+
+    await loadOrders();
+
+    startOrderPolling();
+
+  } catch (error) {
+
+    loginError.textContent =
+      error.message || "Login Failed. Please Try Again.";
+
+    console.error("Login Error:", error);
+
+  } finally {
+
+    loginButton.disabled = false;
+    loginButton.textContent = "Enter Store Dashboard";
+
+  }
+
+};
+
+
+// ========================================
+// LOAD STAFF ORDERS FROM SUPABASE
+// ========================================
+
+async function loadOrders() {
+
+  if (!activeCanteenId || loadingOrders) return;
+
+  loadingOrders = true;
+
+  try {
+
+    // SECURE RPC:
+    // STAFF CAN ONLY RECEIVE THEIR ASSIGNED CANTEEN'S ORDERS.
+
+    const { data, error } =
+      await supabaseClient.rpc("get_staff_orders");
+
+    if (error) throw error;
+
+    orders = (data || []).map(order => ({
+      id: order.id,
+      queueNumber: order.queue_number,
+      customer: order.customer_name,
+      total: Number(order.total),
+      status: order.status,
+      estimatedMinutes: order.estimated_prep_minutes,
+      createdAt: order.created_at,
+      items: Array.isArray(order.items) ? order.items : []
+    }));
+
+    displayOrders();
+
+    connectionNote.textContent =
+      "Connected · Last Updated: " +
+      new Date().toLocaleTimeString();
+
+  } catch (error) {
+
+    console.error("Order Loading Error:", error);
+
+    connectionNote.textContent =
+      "Unable To Load Orders. Please Check Your Connection.";
+
+  } finally {
+
+    loadingOrders = false;
+
+  }
+
+}
+
+
+// ========================================
+// AUTOMATIC ORDER REFRESH
+// ========================================
+
+function startOrderPolling() {
+
+  stopOrderPolling();
+
+  pollingTimer = setInterval(function() {
+    loadOrders();
+  }, 8000);
+
+}
+
+
+function stopOrderPolling() {
+
+  if (pollingTimer) {
+    clearInterval(pollingTimer);
+    pollingTimer = null;
+  }
+
+}
+
+
+// ========================================
+// DISPLAY ORDER COUNTS AND CARDS
+// ========================================
+
+function displayOrders() {
+
+  const queued = orders.filter(order =>
+    order.status === "Queued"
+  ).length;
+
+  const preparing = orders.filter(order =>
+    order.status === "Preparing"
+  ).length;
+
+  const ready = orders.filter(order =>
+    order.status === "Ready"
+  ).length;
+
+  document.getElementById("queuedCount").textContent = queued;
+  document.getElementById("preparingCount").textContent = preparing;
+  document.getElementById("readyCount").textContent = ready;
+
+  orderList.innerHTML = "";
+
+  if (orders.length === 0) {
+
+    orderList.innerHTML = `
+      <div class="empty-orders">
+        <div>🍽️</div>
+        <strong>No Orders Yet</strong>
+        <br>
+        New Customer Orders Will Appear Here.
+      </div>
+    `;
+
+    return;
+  }
+
+  // NEWEST ORDERS FIRST
+
+  [...orders]
+    .sort((a, b) => {
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    })
+    .forEach(order => {
+
+      const card = document.createElement("article");
+
+      card.className = "order-card";
+
+      const statusClass = order.status.toLowerCase();
+
+      // FOOD ITEMS
+
+      const itemsHTML = order.items.map(item => {
+
+        const name = escapeHTML(item.name);
+        const quantity = Number(item.quantity);
+        const price = Number(item.price);
+
+        return `
+          <div>
+            ${name} × ${quantity}
+
+            <span style="float:right;">
+              ₱${(price * quantity).toFixed(2)}
+            </span>
+          </div>
+        `;
+
+      }).join("");
+
+      let actionHTML = "";
+      let estimateHTML = "";
+
+      // ESTIMATED PREPARATION TIME
+
+      if (
+        order.status === "Preparing" &&
+        order.estimatedMinutes !== null &&
+        order.estimatedMinutes !== undefined
+      ) {
+
+        estimateHTML = `
+          <div class="estimate-time">
+            ⏱ Estimated Preparation Time:
+            ${Number(order.estimatedMinutes)} Minutes
+
+            <span>
+              Estimated Time Only — Actual Preparation May Vary.
+            </span>
+          </div>
+        `;
+
+      }
+
+      // ACTION BUTTONS
+
+      if (order.status === "Queued") {
+
+        actionHTML = `
+          <button class="prepare-button">
+            Start Preparing
+          </button>
+        `;
+
+      } else if (order.status === "Preparing") {
+
+        actionHTML = `
+          <button class="ready-button">
+            Mark As Ready
+          </button>
+        `;
+
+      } else {
+
+        actionHTML = `
+          <span class="completed-label">
+            Order Completed ✓
+          </span>
+        `;
+
+      }
+
+      // ORDER CARD
+
+      card.innerHTML = `
+
+        <div class="order-top">
+
+          <span class="queue-number">
+            Queue #${String(order.queueNumber).padStart(3, "0")}
+          </span>
+
+          <span class="status ${escapeHTML(statusClass)}">
+            ${escapeHTML(order.status)}
+          </span>
+
+        </div>
+
+        <div class="customer-info">
+
+          <strong>Customer:</strong>
+          ${escapeHTML(order.customer)}
+
+          <br>
+
+          <strong>Canteen:</strong>
+          ${escapeHTML(activeCanteen)}
+
+        </div>
+
+        <div class="order-items">
+
+          <strong>Order Details</strong>
+
+          ${itemsHTML}
+
+        </div>
+
+        ${estimateHTML}
+
+        <div class="order-bottom">
+
+          <span class="order-total">
+            Total: ₱${Number(order.total).toFixed(2)}
+          </span>
+
+          <div class="order-actions">
+            ${actionHTML}
+          </div>
+
+        </div>
+
+      `;
+
+      // CONNECT BUTTONS
+
+      const actionButton = card.querySelector("button");
+
+      if (actionButton) {
+
+        actionButton.onclick = function() {
+
+          if (order.status === "Queued") {
+            showEstimateInput(order.id);
+          }
+
+          else if (order.status === "Preparing") {
+            markOrderReady(order.id);
+          }
+
+        };
+
+      }
+
+      orderList.appendChild(card);
+
+    });
+
+}
+
+
+// ========================================
+// STAFF INPUT FOR ESTIMATED TIME
+// ========================================
+
+function showEstimateInput(orderId) {
+
+  const order = orders.find(item =>
+    item.id === orderId
+  );
+
+  if (!order) return;
+
+  const card = [...document.querySelectorAll(".order-card")]
+    .find(element => {
+      return element.querySelector(".queue-number")?.textContent.includes(
+        String(order.queueNumber).padStart(3, "0")
+      );
+    });
+
+  if (!card) return;
+
+  if (card.querySelector(".estimate-input-area")) return;
+
+  const estimateArea = document.createElement("div");
+
+  estimateArea.className = "estimate-input-area";
+
+  estimateArea.innerHTML = `
+
+    <label>
+      Enter Estimated Preparation Time (Minutes)
+    </label>
+
+    <input
+      type="number"
+      class="estimate-minutes"
+      min="1"
+      max="999"
+      step="1"
+      placeholder="Example: 15"
+    >
+
+    <button class="confirm-estimate-button">
+      Confirm And Start Preparing
+    </button>
+
+    <button class="cancel-estimate-button">
+      Cancel
+    </button>
+
+    <div class="estimate-error"></div>
+
+  `;
+
+  card.querySelector(".order-items").after(estimateArea);
+
+  const input = estimateArea.querySelector(".estimate-minutes");
+  const error = estimateArea.querySelector(".estimate-error");
+  const confirmButton =
+    estimateArea.querySelector(".confirm-estimate-button");
+
+  input.focus();
+
+  confirmButton.onclick = async function() {
+
+    const minutes = Number(input.value);
+
+    if (
+      !Number.isInteger(minutes) ||
+      minutes < 1 ||
+      minutes > 999
+    ) {
+
+      error.textContent =
+        "Please Enter A Whole Number Between 1 And 999.";
+
+      input.focus();
+
+      return;
+    }
+
+    confirmButton.disabled = true;
+    confirmButton.textContent = "Saving...";
+
+        try {
+
+      // UPDATE SUPABASE ORDER
+
+      const { data, error: updateError } =
+        await supabaseClient.rpc("update_staff_order", {
+          p_order_id: orderId,
+          p_status: "Preparing",
+          p_estimated_prep_minutes: minutes
+        });
+
+      if (updateError) throw updateError;
+
+      await loadOrders();
+
+    } catch (error) {
+
+      console.error("Preparation Update Error:", error);
+
+      confirmButton.disabled = false;
+      confirmButton.textContent = "Confirm And Start Preparing";
+
+      document.getElementById("connectionNote").textContent =
+        "Unable To Update Order: " + error.message;
+
+    }
+
+  };
+
+  estimateArea.querySelector(".cancel-estimate-button").onclick =
+    function() {
+      estimateArea.remove();
+    };
+
+  input.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+      confirmButton.click();
+    }
+
+  });
+
+}
+
+
+// ========================================
+// MARK ORDER AS READY
+// ========================================
+
+async function markOrderReady(orderId) {
+
+  const order = orders.find(item =>
+    item.id === orderId
+  );
+
+  if (!order || order.status !== "Preparing") return;
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.rpc("update_staff_order", {
+        p_order_id: orderId,
+        p_status: "Ready",
+        p_estimated_prep_minutes: null
+      });
+
+    if (error) throw error;
+
+    await loadOrders();
+
+  } catch (error) {
+
+    console.error("Ready Update Error:", error);
+
+    document.getElementById("connectionNote").textContent =
+      "Unable To Mark Order As Ready: " + error.message;
+
+  }
+
+}
+
+// ========================================
+// LOGOUT
+// ========================================
+
+document.getElementById("logoutButton").onclick = async function() {
+
+  stopOrderPolling();
+
+  try {
+
+    await supabaseClient.auth.signOut();
+
+  } catch (error) {
+
+    console.error("Logout Error:", error);
+
+  }
+
+  activeCanteenId = null;
+  activeCanteen = null;
+  activeBuilding = null;
+
+  orders = [];
+
+  staffEmail.value = "";
+  staffPassword.value = "";
+  buildingSelect.value = "";
+
+  loginError.textContent = "";
+
+  dashboard.style.display = "none";
+  loginScreen.style.display = "flex";
+
+  orderList.innerHTML = "";
+
+};
+
+
+// ========================================
+// ENTER KEY TO LOGIN
+// ========================================
+
+staffPassword.addEventListener("keydown", function(event) {
+
+  if (event.key === "Enter") {
+    loginButton.click();
+  }
+
+});
+
+</script>
+
+</body>
+</html>
