@@ -203,7 +203,7 @@ header {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
   margin-bottom: 28px;
 }
@@ -271,6 +271,10 @@ header {
   animation: appear .35s ease;
 }
 
+.order-card.cancelled {
+  border-color: #f0cccc;
+}
+
 .order-top {
   display: flex;
   justify-content: space-between;
@@ -304,6 +308,11 @@ header {
 .status.ready {
   background: #e0f3e5;
   color: #176331;
+}
+
+.status.cancelled {
+  background: #fde8e7;
+  color: #b3261e;
 }
 
 .customer-info {
@@ -363,8 +372,31 @@ header {
 
 .ready-button:hover { background: #f2a000; }
 
+/* STORE CANCEL BUTTON */
+
+.cancel-order-button {
+  background: #fde8e7;
+  color: #b3261e;
+  border: 1px solid #f0cccc !important;
+}
+
+.cancel-order-button:hover {
+  background: #fbd5d3;
+}
+
+.cancel-order-button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
 .completed-label {
   color: #176331;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.cancelled-label {
+  color: #b3261e;
   font-size: 12px;
   font-weight: bold;
 }
@@ -424,6 +456,11 @@ header {
 
 .confirm-estimate-button:hover { background: #14583d; }
 
+.confirm-estimate-button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
 .cancel-estimate-button {
   width: 100%;
   padding: 9px;
@@ -471,14 +508,26 @@ header {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 @media (max-width: 650px) {
   header { padding: 22px 6%; }
   .container { padding: 22px 15px; }
   .login-card { padding: 27px 20px; }
-  .stats { grid-template-columns: 1fr; gap: 10px; }
+  .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .stat-card { padding: 17px; }
   .stat-card h2 { font-size: 25px; }
   .orders-section { padding: 16px; }
+}
+
+@media (max-width: 380px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
 </head>
@@ -572,6 +621,8 @@ header {
       </button>
     </div>
 
+    <!-- ORDER STATISTICS -->
+
     <div class="stats">
 
       <div class="stat-card">
@@ -587,6 +638,11 @@ header {
       <div class="stat-card">
         <p>Completed Orders</p>
         <h2 id="readyCount">0</h2>
+      </div>
+
+      <div class="stat-card">
+        <p>Cancelled Orders</p>
+        <h2 id="cancelledCount">0</h2>
       </div>
 
     </div>
@@ -624,7 +680,6 @@ header {
 const SUPABASE_URL = "https://dnifmycfavvqssykkbwa.supabase.co";
 
 // KEEP YOUR EXISTING PLACEHOLDER KEY UNCHANGED.
-// Use The Same Publishable Key As Your Customer Website.
 
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_S58KIhM2NmR0LTMBZEypdQ_IEeFfWll";
 
@@ -734,8 +789,6 @@ loginButton.onclick = async function() {
 
   try {
 
-    // AUTHENTICATE STAFF ACCOUNT
-
     const { data, error } =
       await supabaseClient.auth.signInWithPassword({
         email: email,
@@ -743,8 +796,6 @@ loginButton.onclick = async function() {
       });
 
     if (error) throw error;
-
-    // GET STAFF MEMBER'S ASSIGNED CANTEEN
 
     const { data: canteenId, error: canteenError } =
       await supabaseClient.rpc("current_staff_canteen_id");
@@ -759,8 +810,6 @@ loginButton.onclick = async function() {
 
     const assignedCanteen = buildingMap[canteenId];
 
-    // CHECK SELECTED BUILDING AGAINST STAFF ASSIGNMENT
-
     if (assignedCanteen.building !== building) {
       await supabaseClient.auth.signOut();
 
@@ -772,8 +821,6 @@ loginButton.onclick = async function() {
     activeCanteenId = canteenId;
     activeCanteen = assignedCanteen.name;
     activeBuilding = assignedCanteen.building;
-
-    // SHOW DASHBOARD
 
     loginScreen.style.display = "none";
     dashboard.style.display = "block";
@@ -816,9 +863,6 @@ async function loadOrders() {
   loadingOrders = true;
 
   try {
-
-    // SECURE RPC:
-    // STAFF CAN ONLY RECEIVE THEIR ASSIGNED CANTEEN'S ORDERS.
 
     const { data, error } =
       await supabaseClient.rpc("get_staff_orders");
@@ -901,9 +945,14 @@ function displayOrders() {
     order.status === "Ready"
   ).length;
 
+  const cancelled = orders.filter(order =>
+    order.status === "Cancelled"
+  ).length;
+
   document.getElementById("queuedCount").textContent = queued;
   document.getElementById("preparingCount").textContent = preparing;
   document.getElementById("readyCount").textContent = ready;
+  document.getElementById("cancelledCount").textContent = cancelled;
 
   orderList.innerHTML = "";
 
@@ -921,8 +970,6 @@ function displayOrders() {
     return;
   }
 
-  // NEWEST ORDERS FIRST
-
   [...orders]
     .sort((a, b) => {
       return new Date(b.createdAt) - new Date(a.createdAt);
@@ -932,10 +979,13 @@ function displayOrders() {
       const card = document.createElement("article");
 
       card.className = "order-card";
+      card.dataset.orderId = order.id;
 
-      const statusClass = order.status.toLowerCase();
+      if (order.status === "Cancelled") {
+        card.classList.add("cancelled");
+      }
 
-      // FOOD ITEMS
+      const statusClass = String(order.status).toLowerCase();
 
       const itemsHTML = order.items.map(item => {
 
@@ -979,13 +1029,17 @@ function displayOrders() {
 
       }
 
-      // ACTION BUTTONS
+      // ORDER ACTIONS BASED ON STATUS
 
       if (order.status === "Queued") {
 
         actionHTML = `
           <button class="prepare-button">
             Start Preparing
+          </button>
+
+          <button class="cancel-order-button">
+            Cancel Order
           </button>
         `;
 
@@ -997,11 +1051,27 @@ function displayOrders() {
           </button>
         `;
 
-      } else {
+      } else if (order.status === "Ready") {
 
         actionHTML = `
           <span class="completed-label">
             Order Completed ✓
+          </span>
+        `;
+
+      } else if (order.status === "Cancelled") {
+
+        actionHTML = `
+          <span class="cancelled-label">
+            Order Cancelled
+          </span>
+        `;
+
+      } else {
+
+        actionHTML = `
+          <span class="completed-label">
+            No Action Available
           </span>
         `;
 
@@ -1059,29 +1129,112 @@ function displayOrders() {
 
       `;
 
-      // CONNECT BUTTONS
+      // CONNECT PREPARATION BUTTON
 
-      const actionButton = card.querySelector("button");
+      const prepareButton = card.querySelector(".prepare-button");
 
-      if (actionButton) {
-
-        actionButton.onclick = function() {
-
-          if (order.status === "Queued") {
-            showEstimateInput(order.id);
-          }
-
-          else if (order.status === "Preparing") {
-            markOrderReady(order.id);
-          }
-
+      if (prepareButton) {
+        prepareButton.onclick = function() {
+          showEstimateInput(order.id);
         };
+      }
 
+      // CONNECT READY BUTTON
+
+      const readyButton = card.querySelector(".ready-button");
+
+      if (readyButton) {
+        readyButton.onclick = function() {
+          markOrderReady(order.id);
+        };
+      }
+
+      // CONNECT CANCEL BUTTON
+
+      const cancelButton = card.querySelector(".cancel-order-button");
+
+      if (cancelButton) {
+        cancelButton.onclick = function() {
+          cancelStaffOrder(order.id);
+        };
       }
 
       orderList.appendChild(card);
 
     });
+
+}
+
+
+// ========================================
+// CANCEL QUEUED ORDER — STAFF
+// ========================================
+
+async function cancelStaffOrder(orderId) {
+
+  const order = orders.find(item =>
+    item.id === orderId
+  );
+
+  // ONLY QUEUED ORDERS CAN BE CANCELLED.
+
+  if (!order || order.status !== "Queued") {
+    alert("Only Queued Orders Can Be Cancelled.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Are You Sure You Want To Cancel Queue #" +
+    String(order.queueNumber).padStart(3, "0") +
+    "?\n\nThis Action Cannot Be Undone."
+  );
+
+  if (!confirmed) return;
+
+  const card = [...document.querySelectorAll(".order-card")]
+    .find(element => element.dataset.orderId === orderId);
+
+  const cancelButton = card
+    ? card.querySelector(".cancel-order-button")
+    : null;
+
+  if (cancelButton) {
+    cancelButton.disabled = true;
+    cancelButton.textContent = "Cancelling...";
+  }
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.rpc("cancel_staff_order", {
+        p_order_id: orderId
+      });
+
+    if (error) throw error;
+
+    connectionNote.textContent =
+      "Order Cancelled Successfully.";
+
+    await loadOrders();
+
+  } catch (error) {
+
+    console.error("Staff Cancellation Error:", error);
+
+    if (cancelButton) {
+      cancelButton.disabled = false;
+      cancelButton.textContent = "Cancel Order";
+    }
+
+    connectionNote.textContent =
+      "Unable To Cancel Order: " + error.message;
+
+    alert(
+      "Unable To Cancel This Order.\n\n" +
+      (error.message || "Please Try Again.")
+    );
+
+  }
 
 }
 
@@ -1096,14 +1249,12 @@ function showEstimateInput(orderId) {
     item.id === orderId
   );
 
-  if (!order) return;
+  // ONLY QUEUED ORDERS CAN START PREPARATION.
+
+  if (!order || order.status !== "Queued") return;
 
   const card = [...document.querySelectorAll(".order-card")]
-    .find(element => {
-      return element.querySelector(".queue-number")?.textContent.includes(
-        String(order.queueNumber).padStart(3, "0")
-      );
-    });
+    .find(element => element.dataset.orderId === orderId);
 
   if (!card) return;
 
@@ -1151,6 +1302,17 @@ function showEstimateInput(orderId) {
 
   confirmButton.onclick = async function() {
 
+    const currentOrder = orders.find(item =>
+      item.id === orderId
+    );
+
+    if (!currentOrder || currentOrder.status !== "Queued") {
+      error.textContent =
+        "This Order Is No Longer Queued And Cannot Be Started.";
+
+      return;
+    }
+
     const minutes = Number(input.value);
 
     if (
@@ -1170,9 +1332,7 @@ function showEstimateInput(orderId) {
     confirmButton.disabled = true;
     confirmButton.textContent = "Saving...";
 
-        try {
-
-      // UPDATE SUPABASE ORDER
+    try {
 
       const { data, error: updateError } =
         await supabaseClient.rpc("update_staff_order", {
@@ -1225,6 +1385,8 @@ async function markOrderReady(orderId) {
     item.id === orderId
   );
 
+  // ONLY PREPARING ORDERS CAN BE MARKED READY.
+
   if (!order || order.status !== "Preparing") return;
 
   try {
@@ -1250,6 +1412,7 @@ async function markOrderReady(orderId) {
   }
 
 }
+
 
 // ========================================
 // LOGOUT
@@ -1285,6 +1448,11 @@ document.getElementById("logoutButton").onclick = async function() {
   loginScreen.style.display = "flex";
 
   orderList.innerHTML = "";
+
+  document.getElementById("queuedCount").textContent = "0";
+  document.getElementById("preparingCount").textContent = "0";
+  document.getElementById("readyCount").textContent = "0";
+  document.getElementById("cancelledCount").textContent = "0";
 
 };
 
