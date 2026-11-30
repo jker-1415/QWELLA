@@ -410,6 +410,11 @@ button {
   color: #176331;
 }
 
+.ticket-status.cancelled {
+  background: #f5e9e6;
+  color: #963c2d;
+}
+
 .ticket-canteen {
   background: #eaf5ed;
   color: var(--green);
@@ -456,6 +461,41 @@ button {
   background: #dce9df;
   color: #27613d;
   cursor: default;
+}
+
+/* CANCEL ORDER BUTTON */
+.ticket-cancel {
+  width: 100%;
+  border: none;
+  border-radius: 20px;
+  background: #f5e9e6;
+  color: #963c2d;
+  padding: 11px;
+  margin-top: 10px;
+  font-weight: bold;
+  font-size: 12px;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+.ticket-cancel:hover {
+  background: #efd5cf;
+}
+
+.ticket-cancel:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.ticket-cancel-notice {
+  color: #963c2d;
+  background: #fdf0ed;
+  padding: 10px;
+  border-radius: 9px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
 }
 
 .empty-tickets {
@@ -588,13 +628,15 @@ button {
 
 <main class="container">
 
-  <!-- CUSTOMER REGISTRATION -->
   <section class="registration">
+
     <div id="registrationForm">
+
       <h2>Customer Registration</h2>
       <p>Please Enter Your Details Before Ordering.</p>
 
       <div class="registration-fields">
+
         <div>
           <label for="customerName">Full Name</label>
           <input
@@ -609,6 +651,7 @@ button {
           <label>Student ID Number</label>
 
           <div class="id-input-group">
+
             <input
               type="text"
               id="studentIdPart1"
@@ -632,10 +675,14 @@ button {
               aria-label="Last five digits of Student ID"
               autocomplete="off"
             >
+
           </div>
 
-          <div class="id-hint">Enter 3 Digits - 5 Digits. Numbers Only.</div>
+          <div class="id-hint">
+            Enter 3 Digits - 5 Digits. Numbers Only.
+          </div>
         </div>
+
       </div>
 
       <button class="register-btn" id="registerButton">
@@ -643,6 +690,7 @@ button {
       </button>
 
       <p id="registrationError" style="color:#b3261e;font-size:13px;"></p>
+
     </div>
 
     <div class="registered-message" id="registeredMessage">
@@ -650,20 +698,23 @@ button {
       <br>
       Your Registration Is Complete. You Can Now Start Ordering.
     </div>
+
   </section>
 
   <div class="workspace">
 
-    <!-- SHOPPING AREA -->
     <section class="shop-area">
 
       <h2>Choose A Canteen</h2>
+
       <div class="canteens" id="canteens"></div>
+
       <div class="canteen-notice" id="canteenNotice">
         Please Select A Canteen First To View Its Food Menu.
       </div>
 
       <h2>Food Menu</h2>
+
       <div class="menu" id="menu">
         <div class="menu-placeholder">
           🥗
@@ -673,7 +724,9 @@ button {
       </div>
 
       <h2>Your Cart</h2>
+
       <div class="panel">
+
         <div id="cart">Your Cart Is Empty</div>
 
         <div class="total">
@@ -682,6 +735,7 @@ button {
         </div>
 
         <div class="cart-actions">
+
           <button class="checkout" id="checkout" disabled>
             Place Order & Get Queue Number
           </button>
@@ -689,12 +743,13 @@ button {
           <button class="clear-cart" id="clearCart" style="display:none;">
             Clear Cart
           </button>
+
         </div>
+
       </div>
 
     </section>
 
-    <!-- CUSTOMER TICKET SIDEBAR -->
     <aside class="ticket-sidebar">
 
       <div class="sidebar-heading">
@@ -717,136 +772,198 @@ button {
     </aside>
 
   </div>
+
 </main>
 
-<!-- THANK YOU POPUP -->
 <div class="thankyou-overlay" id="thankyouPopup">
+
   <div class="thankyou-card">
+
     <div class="thankyou-icon">💚</div>
+
     <h1>Thank You!</h1>
+
     <h2>Thank You For Trusting QWELLA!</h2>
+
     <p>
       We Appreciate Your Orders.
       Enjoy Your Meal!
     </p>
+
     <button id="resetWebsite">
       Click Anywhere To Continue
     </button>
+
   </div>
+
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 
-// FOOD MENU
-const menuData = {
-  "Canteen 1": [
-    { name: "Cheese Burger", price: 45, emoji: "🍔" },
-    { name: "Milk Tea", price: 55, emoji: "🧋" },
-    { name: "Cheese Takoyakin", price: 50, emoji: "🐙" },
-    { name: "Chocolate Milk Tea", price: 60, emoji: "🍫" }
-  ],
+/* =====================================
+   QWELLA SUPABASE CONNECTION
+===================================== */
 
-  "Canteen 2": [
-    { name: "Chicken Rice Meal", price: 75, emoji: "🍗" },
-    { name: "Pancit", price: 45, emoji: "🍜" }
-  ],
+const SUPABASE_URL = "https://dnifmycfavvqssykkbwa.supabase.co";
 
-  "Canteen 3": [
-    { name: "Pork Chop", price: 70, emoji: "🍛" },
-    { name: "Cheese Burger", price: 55, emoji: "🍔" }
-  ]
-};
+// KEEP YOUR EXISTING PUBLISHABLE KEY.
+// Replace this placeholder with the exact value already in your file.
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_S58KIhM2NmR0LTMBZEypdQ_IEeFfWll";
 
-// WEBSITE VARIABLES
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+
+/* =====================================
+   WEBSITE VARIABLES
+===================================== */
+
+let menuData = {};
+let canteenIds = {};
+
 let selectedCanteen = null;
 let cart = {};
-let queueCounter = 12;
 
 let customer = null;
 let tickets = [];
-let thankYouShown = false;
 
-// HTML ELEMENTS
+let thankYouShown = false;
+let checkoutInProgress = false;
+let menuLoadTimer = null;
+let statusPollingTimer = null;
+
+
+/* =====================================
+   CUSTOMER SESSION PERSISTENCE
+===================================== */
+
+function saveCustomerSession() {
+
+  const session = {
+    customer: customer,
+    tickets: tickets,
+    selectedCanteen: selectedCanteen
+  };
+
+  try {
+
+    sessionStorage.setItem(
+      "qwella_customer_session",
+      JSON.stringify(session)
+    );
+
+  } catch (error) {
+
+    console.error("Unable To Save Customer Session:", error);
+
+  }
+
+}
+
+
+function restoreCustomerSession() {
+
+  const savedSession = sessionStorage.getItem(
+    "qwella_customer_session"
+  );
+
+  if (!savedSession) return;
+
+  try {
+
+    const session = JSON.parse(savedSession);
+
+    customer = session.customer || null;
+
+    tickets = Array.isArray(session.tickets)
+      ? session.tickets
+      : [];
+
+    selectedCanteen = session.selectedCanteen || null;
+
+    if (customer) {
+
+      document.getElementById("registrationForm").style.display =
+        "none";
+
+      document.getElementById("registeredMessage")
+        .classList.add("show");
+
+      document.getElementById("registeredName").textContent =
+        customer.name || "";
+
+      document.getElementById("customerSummary").innerHTML =
+        "<strong>" + escapeHTML(customer.name) + "</strong><br>" +
+        "Student ID: " + escapeHTML(customer.studentId) +
+        "<br>Customer Session Active";
+
+    }
+
+    if (selectedCanteen) {
+
+      document.getElementById("canteenNotice").textContent =
+        "You Are Currently Viewing " + selectedCanteen + "'s Menu.";
+
+    }
+
+    console.log("QWELLA Customer Session Restored!");
+
+  } catch (error) {
+
+    console.error("Session Restoration Error:", error);
+
+    sessionStorage.removeItem("qwella_customer_session");
+
+    customer = null;
+    tickets = [];
+    selectedCanteen = null;
+
+  }
+
+}
+
+
+/* =====================================
+   FOOD EMOJIS
+===================================== */
+
+const foodEmojis = {
+  "Cheese Burger": "🍔",
+  "Milk Tea": "🧋",
+  "Cheese Takoyakin": "🐙",
+  "Chocolate Milk Tea": "🍫",
+  "Chicken Rice Meal": "🍗",
+  "Pancit": "🍜",
+  "Pork Chop": "🍛"
+};
+
+
+/* =====================================
+   HTML ELEMENTS
+===================================== */
+
 const canteensElement = document.getElementById("canteens");
 const menuElement = document.getElementById("menu");
 const cartElement = document.getElementById("cart");
 
-// STUDENT ID INPUT RESTRICTIONS
 const studentIdPart1 = document.getElementById("studentIdPart1");
 const studentIdPart2 = document.getElementById("studentIdPart2");
 
-// Allow numbers only
-function restrictToNumbers(input) {
-  input.addEventListener("input", function() {
-    this.value = this.value.replace(/\D/g, "");
-  });
-}
+const checkoutButton = document.getElementById("checkout");
 
-restrictToNumbers(studentIdPart1);
-restrictToNumbers(studentIdPart2);
 
-// Automatically move to the second box after 3 digits
-studentIdPart1.addEventListener("input", function() {
-  if (this.value.length === 3) {
-    studentIdPart2.focus();
-  }
-});
+/* =====================================
+   BASIC HTML ESCAPING
+===================================== */
 
-// Move back to the first box when backspace is pressed on an empty second box
-studentIdPart2.addEventListener("keydown", function(event) {
-  if (event.key === "Backspace" && this.value.length === 0) {
-    studentIdPart1.focus();
-  }
-});
-
-// CUSTOMER REGISTRATION
-document.getElementById("registerButton").onclick = function() {
-
-  const name = document.getElementById("customerName").value.trim();
-  const firstPart = studentIdPart1.value.trim();
-  const secondPart = studentIdPart2.value.trim();
-  const error = document.getElementById("registrationError");
-
-  if (!name) {
-    error.textContent = "Please Enter Your Full Name.";
-    return;
-  }
-
-  if (!/^\d{3}$/.test(firstPart)) {
-    error.textContent = "The First Student ID Box Must Contain Exactly 3 Digits.";
-    studentIdPart1.focus();
-    return;
-  }
-
-  if (!/^\d{5}$/.test(secondPart)) {
-    error.textContent = "The Second Student ID Box Must Contain Exactly 5 Digits.";
-    studentIdPart2.focus();
-    return;
-  }
-
-  const studentId = firstPart + "-" + secondPart;
-
-  customer = {
-    name: name,
-    studentId: studentId
-  };
-
-  document.getElementById("registeredName").textContent = name;
-  document.getElementById("registrationForm").style.display = "none";
-  document.getElementById("registeredMessage").classList.add("show");
-
-  document.getElementById("customerSummary").innerHTML =
-    "<strong>" + escapeHTML(name) + "</strong><br>" +
-    "Student ID: " + escapeHTML(studentId) +
-    "<br>Customer Session Active";
-
-  displayMenu();
-  updateCheckoutButton();
-};
-
-// BASIC HTML ESCAPING FOR CUSTOMER INPUT
 function escapeHTML(value) {
+
   return String(value).replace(/[&<>"']/g, function(character) {
+
     const replacements = {
       "&": "&amp;",
       "<": "&lt;",
@@ -856,14 +973,216 @@ function escapeHTML(value) {
     };
 
     return replacements[character];
+
   });
+
 }
 
-// DISPLAY CANTEENS
+
+/* =====================================
+   LOAD CANTEENS AND MENU FROM SUPABASE
+===================================== */
+
+async function loadMenuFromSupabase() {
+
+  menuElement.innerHTML = `
+    <div class="menu-placeholder">
+      ⏳
+      <br>
+      Loading Canteens And Food Menu...
+    </div>
+  `;
+
+  const { data: canteens, error: canteenError } =
+    await supabaseClient
+      .from("canteens")
+      .select("id, name")
+      .order("name");
+
+  if (canteenError) {
+
+    console.error("Canteen Loading Error:", canteenError.message);
+
+    menuElement.innerHTML = `
+      <div class="menu-placeholder">
+        Unable To Load Canteens.
+        <br>
+        Please Refresh The Page.
+      </div>
+    `;
+
+    return;
+
+  }
+
+  const { data: items, error: menuError } =
+    await supabaseClient
+      .from("menu_items")
+      .select("canteen_id, item_name, price")
+      .eq("is_available", true);
+
+  if (menuError) {
+
+    console.error("Menu Loading Error:", menuError.message);
+
+    menuElement.innerHTML = `
+      <div class="menu-placeholder">
+        Unable To Load Food Menu.
+        <br>
+        Please Refresh The Page.
+      </div>
+    `;
+
+    return;
+
+  }
+
+  menuData = {};
+  canteenIds = {};
+
+  canteens.forEach(canteen => {
+
+    canteenIds[canteen.name] = canteen.id;
+
+    menuData[canteen.name] = items
+      .filter(item => item.canteen_id === canteen.id)
+      .map(item => ({
+        name: item.item_name,
+        price: Number(item.price),
+        emoji: foodEmojis[item.item_name] || "🍽️"
+      }));
+
+  });
+
+  console.log("QWELLA Database Connected!");
+  console.log("Canteens Found:", canteens);
+  console.log("QWELLA Menu Loaded Successfully!", menuData);
+
+  if (selectedCanteen && !menuData[selectedCanteen]) {
+
+    selectedCanteen = null;
+    saveCustomerSession();
+
+  }
+
+  displayCanteens();
+  displayMenu();
+  displayCart();
+  updateCheckoutButton();
+
+}
+
+
+/* =====================================
+   STUDENT ID INPUT RESTRICTIONS
+===================================== */
+
+function restrictToNumbers(input) {
+
+  input.addEventListener("input", function() {
+    this.value = this.value.replace(/\D/g, "");
+  });
+
+}
+
+restrictToNumbers(studentIdPart1);
+restrictToNumbers(studentIdPart2);
+
+studentIdPart1.addEventListener("input", function() {
+
+  if (this.value.length === 3) {
+    studentIdPart2.focus();
+  }
+
+});
+
+studentIdPart2.addEventListener("keydown", function(event) {
+
+  if (event.key === "Backspace" && this.value.length === 0) {
+    studentIdPart1.focus();
+  }
+
+});
+
+
+/* =====================================
+   CUSTOMER REGISTRATION
+===================================== */
+
+document.getElementById("registerButton").onclick = function() {
+
+  const name = document.getElementById("customerName").value.trim();
+  const firstPart = studentIdPart1.value.trim();
+  const secondPart = studentIdPart2.value.trim();
+
+  const error = document.getElementById("registrationError");
+
+  error.textContent = "";
+
+  if (!name) {
+
+    error.textContent = "Please Enter Your Full Name.";
+    return;
+
+  }
+
+  if (!/^\d{3}$/.test(firstPart)) {
+
+    error.textContent =
+      "The First Student ID Box Must Contain Exactly 3 Digits.";
+
+    studentIdPart1.focus();
+    return;
+
+  }
+
+  if (!/^\d{5}$/.test(secondPart)) {
+
+    error.textContent =
+      "The Second Student ID Box Must Contain Exactly 5 Digits.";
+
+    studentIdPart2.focus();
+    return;
+
+  }
+
+  const studentId = firstPart + "-" + secondPart;
+
+  customer = {
+    name: name,
+    studentId: studentId
+  };
+
+  saveCustomerSession();
+
+  document.getElementById("registeredName").textContent = name;
+
+  document.getElementById("registrationForm").style.display = "none";
+
+  document.getElementById("registeredMessage")
+    .classList.add("show");
+
+  document.getElementById("customerSummary").innerHTML =
+    "<strong>" + escapeHTML(name) + "</strong><br>" +
+    "Student ID: " + escapeHTML(studentId) +
+    "<br>Customer Session Active";
+
+  displayMenu();
+  updateCheckoutButton();
+
+};
+
+
+/* =====================================
+   DISPLAY CANTEENS
+===================================== */
+
 function displayCanteens() {
+
   canteensElement.innerHTML = "";
 
   Object.keys(menuData).forEach(canteen => {
+
     const button = document.createElement("button");
 
     button.textContent = canteen;
@@ -875,35 +1194,48 @@ function displayCanteens() {
 
     button.onclick = function() {
 
-      // Prevent switching canteens while the cart has items
       if (
         Object.keys(cart).length > 0 &&
         canteen !== selectedCanteen
       ) {
+
         alert(
           "Your Cart Contains Items From " + selectedCanteen +
           ". Please Check Out Or Clear Your Cart Before Switching Canteens."
         );
+
         return;
+
       }
 
       selectedCanteen = canteen;
+
+      saveCustomerSession();
 
       document.getElementById("canteenNotice").textContent =
         "You Are Currently Viewing " + canteen + "'s Menu.";
 
       displayCanteens();
       displayMenu();
+      updateCheckoutButton();
+
     };
 
     canteensElement.appendChild(button);
+
   });
+
 }
 
-// DISPLAY FOOD MENU
+
+/* =====================================
+   DISPLAY FOOD MENU
+===================================== */
+
 function displayMenu() {
 
   if (!selectedCanteen) {
+
     menuElement.innerHTML = `
       <div class="menu-placeholder">
         🥗
@@ -911,18 +1243,37 @@ function displayMenu() {
         Select A Canteen Above To Explore Its Menu.
       </div>
     `;
+
     return;
+
+  }
+
+  const foods = menuData[selectedCanteen] || [];
+
+  if (foods.length === 0) {
+
+    menuElement.innerHTML = `
+      <div class="menu-placeholder">
+        No Available Food Items In This Canteen.
+      </div>
+    `;
+
+    return;
+
   }
 
   menuElement.classList.add("fade-out");
 
-  setTimeout(function() {
+  clearTimeout(menuLoadTimer);
+
+  menuLoadTimer = setTimeout(function() {
+
     menuElement.innerHTML = "";
 
-    const foods = menuData[selectedCanteen];
-
     foods.forEach((food, index) => {
+
       const card = document.createElement("div");
+
       card.className = "food-card";
       card.style.animationDelay = (index * .08) + "s";
 
@@ -936,42 +1287,62 @@ function displayMenu() {
       `;
 
       card.querySelector("button").onclick = function() {
-        if (customer) addToCart(food);
+
+        if (customer) {
+          addToCart(food);
+        }
+
       };
 
       menuElement.appendChild(card);
+
     });
 
     menuElement.classList.remove("fade-out");
     menuElement.classList.remove("fade-in");
 
     void menuElement.offsetWidth;
+
     menuElement.classList.add("fade-in");
 
   }, 200);
+
 }
 
-// ADD FOOD TO CART
+
+/* =====================================
+   ADD FOOD TO CART
+===================================== */
+
 function addToCart(food) {
+
   if (!customer || !selectedCanteen) return;
 
   const key = selectedCanteen + "-" + food.name;
 
   if (!cart[key]) {
+
     cart[key] = {
       ...food,
       canteen: selectedCanteen,
       quantity: 0
     };
+
   }
 
   cart[key].quantity++;
 
   displayCart();
+
 }
 
-// DISPLAY CART
+
+/* =====================================
+   DISPLAY CART
+===================================== */
+
 function displayCart() {
+
   cartElement.innerHTML = "";
 
   let total = 0;
@@ -979,21 +1350,26 @@ function displayCart() {
   const cartItems = Object.keys(cart);
 
   if (cartItems.length > 0) {
+
     const cartCanteen = cart[cartItems[0]].canteen;
 
     const canteenLabel = document.createElement("div");
+
     canteenLabel.className = "cart-canteen";
     canteenLabel.textContent = "Ordering From: " + cartCanteen;
 
     cartElement.appendChild(canteenLabel);
+
   }
 
   cartItems.forEach(key => {
+
     const item = cart[key];
 
     total += item.price * item.quantity;
 
     const row = document.createElement("div");
+
     row.className = "cart-item";
 
     row.innerHTML = `
@@ -1006,6 +1382,7 @@ function displayCart() {
     `;
 
     row.querySelector(".minus").onclick = function() {
+
       item.quantity--;
 
       if (item.quantity <= 0) {
@@ -1013,14 +1390,19 @@ function displayCart() {
       }
 
       displayCart();
+
     };
 
     row.querySelector(".plus").onclick = function() {
+
       item.quantity++;
+
       displayCart();
+
     };
 
     cartElement.appendChild(row);
+
   });
 
   if (cartItems.length === 0) {
@@ -1034,37 +1416,82 @@ function displayCart() {
     cartItems.length > 0 ? "block" : "none";
 
   updateCheckoutButton();
+
 }
 
-// CLEAR CART
+
+/* =====================================
+   CLEAR CART
+===================================== */
+
 document.getElementById("clearCart").onclick = function() {
+
   if (Object.keys(cart).length === 0) return;
 
-  const confirmed = confirm("Are You Sure You Want To Clear Your Cart?");
+  const confirmed = confirm(
+    "Are You Sure You Want To Clear Your Cart?"
+  );
 
   if (!confirmed) return;
 
   cart = {};
+
   displayCart();
+
 };
 
-// ENABLE CHECKOUT ONLY WHEN REGISTERED, CANTEEN SELECTED, AND CART HAS ITEMS
+
+/* =====================================
+   CHECKOUT BUTTON CONTROL
+===================================== */
+
 function updateCheckoutButton() {
-  document.getElementById("checkout").disabled =
+
+  checkoutButton.disabled =
     !customer ||
     !selectedCanteen ||
-    Object.keys(cart).length === 0;
+    Object.keys(cart).length === 0 ||
+    checkoutInProgress;
+
 }
 
-// CHECKOUT: CREATE A SEPARATE TICKET FOR THE SELECTED CANTEEN
-document.getElementById("checkout").onclick = function() {
+
+/* =====================================
+   GENERATE SECURE TRACKING TOKEN
+===================================== */
+
+function generateTrackingToken() {
+
+  if (window.crypto && window.crypto.randomUUID) {
+    return window.crypto.randomUUID();
+  }
+
+  const randomValues = new Uint8Array(32);
+
+  window.crypto.getRandomValues(randomValues);
+
+  return Array.from(randomValues)
+    .map(value => value.toString(16).padStart(2, "0"))
+    .join("");
+
+}
+
+
+/* =====================================
+   REAL SUPABASE CHECKOUT
+===================================== */
+
+checkoutButton.onclick = async function() {
+
   if (
     !customer ||
     !selectedCanteen ||
-    Object.keys(cart).length === 0
-  ) return;
+    Object.keys(cart).length === 0 ||
+    checkoutInProgress
+  ) {
+    return;
+  }
 
-  // Confirm that all cart items belong to the selected canteen
   const cartItems = Object.values(cart);
 
   const wrongCanteen = cartItems.some(item =>
@@ -1072,58 +1499,141 @@ document.getElementById("checkout").onclick = function() {
   );
 
   if (wrongCanteen) {
-    alert("Please Make Sure Your Cart Contains Items From Only One Canteen.");
+
+    alert(
+      "Please Make Sure Your Cart Contains Items From Only One Canteen."
+    );
+
     return;
+
   }
 
-  queueCounter++;
+  const canteenId = canteenIds[selectedCanteen];
 
-  const ordersAhead = Math.floor(Math.random() * 4) + 1;
+  if (!canteenId) {
 
-  const orderItems = cartItems.map(item => ({
-    name: item.name,
-    price: item.price,
-    quantity: item.quantity
-  }));
+    alert("Unable To Identify This Canteen. Please Refresh The Page.");
 
-  const orderTotal = orderItems.reduce((sum, item) => {
-    return sum + item.price * item.quantity;
-  }, 0);
+    return;
 
-  const ticket = {
-    id: queueCounter,
-    number: "#" + String(queueCounter).padStart(3, "0"),
-    canteen: selectedCanteen,
-    items: orderItems,
-    total: orderTotal,
-    ahead: ordersAhead,
-    wait: ordersAhead * 5 + 5,
-    stage: 0
-  };
+  }
 
-  tickets.push(ticket);
+  checkoutInProgress = true;
+  updateCheckoutButton();
 
-  // Empty cart after successful checkout
-  cart = {};
+  checkoutButton.textContent = "Submitting Order...";
 
-  displayCart();
-  displayTickets();
+  try {
 
-  // Bring the customer to their new ticket
-  document.querySelector(".ticket-sidebar").scrollIntoView({
-    behavior: "smooth",
-    block: "nearest"
-  });
+    const trackingToken = generateTrackingToken();
+
+    const itemsForDatabase = cartItems.map(item => ({
+      name: item.name,
+      quantity: item.quantity
+    }));
+
+    const { data, error } = await supabaseClient.rpc(
+      "submit_customer_order",
+      {
+        p_canteen_id: canteenId,
+        p_customer_name: customer.name,
+        p_student_id: customer.studentId,
+        p_tracking_token: trackingToken,
+        p_items: itemsForDatabase
+      }
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    const orderResult = Array.isArray(data) ? data[0] : data;
+
+    if (!orderResult || !orderResult.order_id) {
+      throw new Error("The Database Did Not Return A Valid Order.");
+    }
+
+    const ticket = {
+      id: orderResult.order_id,
+
+      number: "#" +
+        String(orderResult.queue_number).padStart(3, "0"),
+
+      canteen: selectedCanteen,
+
+      canteenId: canteenId,
+
+      trackingToken: trackingToken,
+
+      items: cartItems.map(item => ({
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity
+      })),
+
+      total: Number(orderResult.total),
+
+      status: "Queued",
+
+      estimatedMinutes: null
+    };
+
+    tickets.push(ticket);
+
+    saveCustomerSession();
+
+    cart = {};
+
+    displayCart();
+    displayTickets();
+
+    startStatusPolling();
+
+    document.querySelector(".ticket-sidebar").scrollIntoView({
+      behavior: "smooth",
+      block: "nearest"
+    });
+
+    console.log("QWELLA Order Successfully Submitted!", ticket);
+
+  } catch (error) {
+
+    console.error("QWELLA Checkout Error:", error);
+
+    alert(
+      "Unable To Submit Your Order.\n\n" +
+      error.message +
+      "\n\nPlease Try Again."
+    );
+
+  } finally {
+
+    checkoutInProgress = false;
+
+    checkoutButton.textContent =
+      "Place Order & Get Queue Number";
+
+    updateCheckoutButton();
+
+  }
+
 };
 
-// DISPLAY ALL TICKETS
+
+/* =====================================
+   DISPLAY ALL TICKETS
+===================================== */
+
 function displayTickets() {
+
   const ticketList = document.getElementById("ticketList");
 
   document.getElementById("ticketCount").textContent =
-    tickets.length + (tickets.length === 1 ? " Ticket" : " Tickets");
+    tickets.length +
+    (tickets.length === 1 ? " Ticket" : " Tickets");
 
   if (tickets.length === 0) {
+
     ticketList.innerHTML = `
       <div class="empty-tickets">
         Your Order Tickets Will Appear Here.
@@ -1131,33 +1641,74 @@ function displayTickets() {
         Place Your First Order To Get Started!
       </div>
     `;
+
     return;
+
   }
 
   ticketList.innerHTML = "";
 
   tickets.forEach(ticket => {
-    const statuses = [
-      "Order Queued",
-      "Preparing Your Order",
-      "Order Ready!"
-    ];
 
-    const isReady = ticket.stage === 2;
+    const isReady = ticket.status === "Ready";
+    const isPreparing = ticket.status === "Preparing";
+    const isCancelled = ticket.status === "Cancelled";
+    const isQueued = ticket.status === "Queued";
+
+    let statusText = "Order Queued";
+
+    if (isPreparing) {
+      statusText = "Preparing Your Order";
+    }
+
+    if (isReady) {
+      statusText = "Order Ready!";
+    }
+
+    if (isCancelled) {
+      statusText = "Order Cancelled";
+    }
 
     const card = document.createElement("div");
+
     card.className = "order-ticket";
 
     const itemsHTML = ticket.items.map(item => `
-      <div>${escapeHTML(item.name)} × ${item.quantity}</div>
+      <div>
+        ${escapeHTML(item.name)} × ${item.quantity}
+      </div>
     `).join("");
+
+    let waitText = "Waiting For Preparation Estimate";
+
+    if (isPreparing && ticket.estimatedMinutes !== null) {
+      waitText =
+        "Estimated Preparation Time: " +
+        ticket.estimatedMinutes +
+        " Min";
+    }
+
+    if (isReady) {
+      waitText = "Your Order Is Ready For Pickup!";
+    }
+
+    if (isCancelled) {
+      waitText = "This Order Has Been Cancelled.";
+    }
 
     card.innerHTML = `
       <div class="ticket-top">
-        <span class="ticket-number">${ticket.number}</span>
-        <span class="ticket-status ${isReady ? "ready" : ""}">
-          ${statuses[ticket.stage]}
+
+        <span class="ticket-number">
+          ${escapeHTML(ticket.number)}
         </span>
+
+        <span class="ticket-status ${
+          isReady ? "ready" : isCancelled ? "cancelled" : ""
+        }">
+          ${statusText}
+        </span>
+
       </div>
 
       <div class="ticket-canteen">
@@ -1170,80 +1721,309 @@ function displayTickets() {
 
       <div class="ticket-total">
         <span>Total</span>
-        <span>₱${ticket.total.toFixed(2)}</span>
+        <span>₱${Number(ticket.total).toFixed(2)}</span>
       </div>
 
       <div class="ticket-wait">
-        Estimated Wait: ${isReady ? "0" : ticket.wait} Min
-        <br>
-        Orders Ahead: ${isReady ? "0" : Math.max(0, ticket.ahead - ticket.stage)}
+        ${waitText}
       </div>
 
-      <button class="ticket-update" ${isReady ? "disabled" : ""}>
-        ${isReady ? "Order Completed ✓" : "Demo: Update Status"}
+      ${
+        isPreparing
+          ? `<div class="ticket-cancel-notice">
+               You Cannot Cancel A Preparing Order.
+             </div>`
+          : ""
+      }
+
+      <button class="ticket-update" disabled>
+        ${
+          isReady
+            ? "Order Completed ✓"
+            : isCancelled
+              ? "Order Cancelled"
+              : "Live Order Tracking"
+        }
       </button>
+
+      ${
+        isQueued
+          ? `<button class="ticket-cancel">
+               Cancel Order
+             </button>`
+          : ""
+      }
     `;
 
-    card.querySelector(".ticket-update").onclick = function() {
-      updateTicketStatus(ticket.id);
-    };
+    if (isQueued) {
+
+      const cancelButton = card.querySelector(".ticket-cancel");
+
+      cancelButton.onclick = function() {
+        cancelCustomerOrder(ticket, cancelButton);
+      };
+
+    }
 
     ticketList.appendChild(card);
+
   });
+
 }
 
-// UPDATE ONE TICKET AT A TIME
-function updateTicketStatus(ticketId) {
-  const ticket = tickets.find(item => item.id === ticketId);
 
-  if (!ticket || ticket.stage >= 2) return;
+/* =====================================
+   CANCEL QUEUED CUSTOMER ORDER
+===================================== */
 
-  ticket.stage++;
+
+async function cancelCustomerOrder(ticket, button) {
+
+  if (ticket.status !== "Queued") {
+    alert(
+      ticket.status === "Preparing"
+        ? "You Cannot Cancel A Preparing Order."
+        : "This Order Can No Longer Be Cancelled."
+    );
+    return;
+  }
+
+  if (!ticket.id) {
+    alert("Order ID Is Missing. Please Refresh Your Page.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Are You Sure You Want To Cancel Order " +
+    ticket.number +
+    "?"
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+  button.textContent = "Cancelling Order...";
+
+  try {
+
+    const { data, error } = await supabaseClient.rpc(
+      "cancel_customer_order",
+      {
+        p_order_id: ticket.id
+      }
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    if (data !== true) {
+
+      await refreshTicketStatus(ticket);
+
+      if (ticket.status === "Preparing") {
+        alert("You Cannot Cancel A Preparing Order.");
+      } else if (ticket.status === "Ready") {
+        alert("This Order Is Already Ready.");
+      } else {
+        alert("This Order Could Not Be Cancelled.");
+      }
+
+      displayTickets();
+      return;
+    }
+
+    ticket.status = "Cancelled";
+
+    saveCustomerSession();
+    displayTickets();
+    startStatusPolling();
+
+    console.log(
+      "QWELLA Order Successfully Cancelled:",
+      ticket.id
+    );
+
+  } catch (error) {
+
+    console.error("Order Cancellation Error:", error);
+
+    alert(
+      "Unable To Cancel Your Order.\n\n" +
+      error.message
+    );
+
+    button.disabled = false;
+    button.textContent = "Cancel Order";
+
+  }
+
+}
+
+
+/* =====================================
+   CHECK REAL ORDER STATUS
+===================================== */
+
+async function refreshTicketStatus(ticket) {
+
+  const { data, error } = await supabaseClient.rpc(
+    "get_order_status",
+    {
+      p_tracking_token: ticket.trackingToken
+    }
+  );
+
+  if (error) {
+
+    console.error(
+      "Order Status Error:",
+      ticket.number,
+      error.message
+    );
+
+    return;
+
+  }
+
+  const orderStatus = Array.isArray(data) ? data[0] : data;
+
+  if (!orderStatus) return;
+
+  ticket.status = orderStatus.status;
+
+  ticket.estimatedMinutes =
+    orderStatus.estimated_prep_minutes === null
+      ? null
+      : Number(orderStatus.estimated_prep_minutes);
+
+  if (Array.isArray(orderStatus.items)) {
+
+    ticket.items = orderStatus.items.map(item => ({
+      name: item.name,
+      quantity: Number(item.quantity),
+      price: Number(item.price)
+    }));
+
+  }
+
+  if (orderStatus.total !== undefined) {
+    ticket.total = Number(orderStatus.total);
+  }
+
+  saveCustomerSession();
 
   displayTickets();
 
-  // Check whether every ticket is ready
   checkAllTicketsCompleted();
+
 }
 
-// SHOW THANK YOU ONLY WHEN ALL TICKETS ARE READY
+
+/* =====================================
+   AUTOMATIC ORDER STATUS REFRESH
+===================================== */
+
+function startStatusPolling() {
+
+  if (statusPollingTimer) {
+    clearInterval(statusPollingTimer);
+  }
+
+  async function checkOrders() {
+
+    const activeTickets = tickets.filter(ticket =>
+      ticket.status !== "Ready" &&
+      ticket.status !== "Cancelled"
+    );
+
+    if (activeTickets.length === 0) {
+
+      if (statusPollingTimer) {
+        clearInterval(statusPollingTimer);
+        statusPollingTimer = null;
+      }
+
+      return;
+
+    }
+
+    for (const ticket of activeTickets) {
+      await refreshTicketStatus(ticket);
+    }
+
+  }
+
+  statusPollingTimer = setInterval(checkOrders, 8000);
+
+  checkOrders();
+
+}
+
+
+/* =====================================
+   CHECK IF ALL ORDERS ARE READY
+===================================== */
+
 function checkAllTicketsCompleted() {
+
   if (
     tickets.length > 0 &&
-    tickets.every(ticket => ticket.stage === 2) &&
+    tickets.every(ticket => ticket.status === "Ready") &&
     !thankYouShown
   ) {
+
     thankYouShown = true;
 
     setTimeout(function() {
-      document.getElementById("thankyouPopup").classList.add("show");
+
+      document.getElementById("thankyouPopup")
+        .classList.add("show");
+
     }, 700);
+
   }
+
 }
 
-// RESET THE WHOLE CUSTOMER SESSION
-function resetWebsite() {
-  document.getElementById("thankyouPopup").classList.remove("show");
 
-  // Clear customer information
+/* =====================================
+   RESET CUSTOMER SESSION
+===================================== */
+
+function resetWebsite() {
+
+  document.getElementById("thankyouPopup")
+    .classList.remove("show");
+
+  if (statusPollingTimer) {
+    clearInterval(statusPollingTimer);
+    statusPollingTimer = null;
+  }
+
+  sessionStorage.removeItem("qwella_customer_session");
+
   customer = null;
 
   document.getElementById("customerName").value = "";
+
   studentIdPart1.value = "";
   studentIdPart2.value = "";
 
   document.getElementById("registrationForm").style.display = "block";
-  document.getElementById("registeredMessage").classList.remove("show");
+
+  document.getElementById("registeredMessage")
+    .classList.remove("show");
+
   document.getElementById("registrationError").textContent = "";
 
-  // Reset ordering information
   selectedCanteen = null;
   cart = {};
   tickets = [];
-  queueCounter = 12;
-  thankYouShown = false;
 
-  // Refresh the website
+  thankYouShown = false;
+  checkoutInProgress = false;
+
   document.getElementById("customerSummary").textContent =
     "Register First To Start Ordering.";
 
@@ -1259,16 +2039,44 @@ function resetWebsite() {
     top: 0,
     behavior: "smooth"
   });
+
 }
 
-// CLICK ANYWHERE ON THE THANK YOU SCREEN TO RESET
-document.getElementById("thankyouPopup").onclick = resetWebsite;
 
-// START WEBSITE
+/* =====================================
+   THANK YOU POPUP
+===================================== */
+
+document.getElementById("thankyouPopup").onclick = function() {
+  resetWebsite();
+};
+
+document.getElementById("resetWebsite").onclick = function(event) {
+  event.stopPropagation();
+  resetWebsite();
+};
+
+
+/* =====================================
+   START QWELLA
+===================================== */
+
+restoreCustomerSession();
+
 displayCanteens();
 displayMenu();
 displayCart();
 displayTickets();
+
+loadMenuFromSupabase();
+
+if (tickets.length > 0) {
+
+  startStatusPolling();
+
+  checkAllTicketsCompleted();
+
+}
 
 </script>
 
