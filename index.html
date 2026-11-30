@@ -48,8 +48,6 @@ button { cursor:pointer; font-family:inherit; }
 
 button:disabled { opacity:.5; cursor:not-allowed; }
 
-/* REGISTRATION */
-
 .registration {
   background:white;
   border:1px solid #e1e8e1;
@@ -125,8 +123,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   font-weight:bold;
 }
 
-/* MAIN LAYOUT */
-
 .workspace {
   display:grid;
   grid-template-columns:minmax(0,1fr) 330px;
@@ -161,8 +157,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   margin:12px 0;
   line-height:1.5;
 }
-
-/* MENU */
 
 .menu {
   display:grid;
@@ -215,8 +209,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 }
 
 .food-card button:disabled { opacity:.45; }
-
-/* CART */
 
 .panel {
   background:white;
@@ -282,8 +274,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   border-radius:12px;
   font-weight:bold;
 }
-
-/* TICKETS */
 
 .ticket-sidebar {
   background:white;
@@ -424,8 +414,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   line-height:1.6;
 }
 
-/* TRACKING POPUP */
-
 .tracking-overlay,
 .thankyou-overlay {
   display:none;
@@ -538,8 +526,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   font-weight:bold;
 }
 
-/* THANK YOU POPUP */
-
 .thankyou-overlay { z-index:9999; }
 
 .thankyou-card {
@@ -572,8 +558,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   margin-top:20px;
 }
 
-/* ANIMATIONS */
-
 @keyframes fadeInUp {
   from { opacity:0; transform:translateY(20px); }
   to { opacity:1; transform:translateY(0); }
@@ -583,8 +567,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   from { opacity:0; transform:translateY(30px) scale(.85); }
   to { opacity:1; transform:translateY(0) scale(1); }
 }
-
-/* RESPONSIVE */
 
 @media(max-width:850px) {
   .workspace { grid-template-columns:1fr; }
@@ -741,8 +723,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 
 </main>
 
-<!-- LIVE ORDER TRACKING POPUP -->
-
 <div class="tracking-overlay" id="trackingPopup">
 
   <div class="tracking-card">
@@ -762,8 +742,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 
 </div>
 
-<!-- THANK YOU POPUP -->
-
 <div class="thankyou-overlay" id="thankyouPopup">
 
   <div class="thankyou-card">
@@ -780,10 +758,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 
 <script>
 
-/* =====================================
-   SUPABASE CONNECTION
-===================================== */
-
 const SUPABASE_URL = "https://dnifmycfavvqssykkbwa.supabase.co";
 
 const SUPABASE_PUBLISHABLE_KEY =
@@ -794,11 +768,6 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
-
-/* =====================================
-   WEBSITE VARIABLES
-===================================== */
-
 let menuData = {};
 let canteenIds = {};
 let selectedCanteen = null;
@@ -806,7 +775,6 @@ let cart = {};
 let customer = null;
 let tickets = [];
 
-let thankYouShown = false;
 let checkoutInProgress = false;
 let statusPollingTimer = null;
 let trackingTicket = null;
@@ -818,11 +786,6 @@ const checkoutButton = document.getElementById("checkout");
 
 const studentIdPart1 = document.getElementById("studentIdPart1");
 const studentIdPart2 = document.getElementById("studentIdPart2");
-
-
-/* =====================================
-   HTML ESCAPING
-===================================== */
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, function(character) {
@@ -838,11 +801,6 @@ function escapeHTML(value) {
   });
 }
 
-
-/* =====================================
-   CUSTOMER SESSION
-===================================== */
-
 function saveCustomerSession() {
   try {
     sessionStorage.setItem("qwella_customer_session", JSON.stringify({
@@ -854,7 +812,6 @@ function saveCustomerSession() {
     console.error("Unable To Save Customer Session:", error);
   }
 }
-
 
 function restoreCustomerSession() {
   try {
@@ -890,11 +847,6 @@ function restoreCustomerSession() {
   }
 }
 
-
-/* =====================================
-   FOOD EMOJIS
-===================================== */
-
 const foodEmojis = {
   "Cheese Burger":"🍔",
   "Milk Tea":"🧋",
@@ -905,11 +857,6 @@ const foodEmojis = {
   "Pork Chop":"🍛"
 };
 
-
-/* =====================================
-   LOAD CANTEENS
-===================================== */
-
 async function loadMenuFromSupabase() {
 
   canteensElement.innerHTML =
@@ -919,8 +866,6 @@ async function loadMenuFromSupabase() {
     "Connecting To QWELLA Database...";
 
   try {
-
-    /* LOAD CANTEENS FIRST */
 
     const { data: canteens, error: canteenError } =
       await supabaseClient
@@ -942,8 +887,6 @@ async function loadMenuFromSupabase() {
       return;
     }
 
-    /* SAVE CANTEEN INFORMATION */
-
     menuData = {};
     canteenIds = {};
 
@@ -952,14 +895,10 @@ async function loadMenuFromSupabase() {
       menuData[canteen.name] = [];
     });
 
-    /* DISPLAY CANTEENS BEFORE LOADING MENU */
-
     displayCanteens();
 
     document.getElementById("canteenNotice").textContent =
       "Select A Canteen To View Its Food Menu.";
-
-    /* LOAD MENU SEPARATELY */
 
     const { data: items, error: menuError } =
       await supabaseClient
@@ -1026,11 +965,6 @@ async function loadMenuFromSupabase() {
   }
 }
 
-
-/* =====================================
-   STUDENT ID INPUT
-===================================== */
-
 function restrictToNumbers(input) {
   input.addEventListener("input", function() {
     this.value = this.value.replace(/\D/g, "");
@@ -1049,11 +983,6 @@ studentIdPart2.addEventListener("keydown", function(event) {
     studentIdPart1.focus();
   }
 });
-
-
-/* =====================================
-   CUSTOMER REGISTRATION
-===================================== */
 
 document.getElementById("registerButton").onclick = function() {
 
@@ -1101,11 +1030,6 @@ document.getElementById("registerButton").onclick = function() {
   displayMenu();
   updateCheckoutButton();
 };
-
-
-/* =====================================
-   DISPLAY CANTEENS
-===================================== */
 
 function displayCanteens() {
 
@@ -1159,11 +1083,6 @@ function displayCanteens() {
   });
 }
 
-
-/* =====================================
-   DISPLAY FOOD MENU
-===================================== */
-
 function displayMenu() {
 
   if (!selectedCanteen) {
@@ -1205,11 +1124,6 @@ function displayMenu() {
   });
 }
 
-
-/* =====================================
-   ADD TO CART
-===================================== */
-
 function addToCart(food) {
 
   if (!customer || !selectedCanteen) return;
@@ -1228,11 +1142,6 @@ function addToCart(food) {
 
   displayCart();
 }
-
-
-/* =====================================
-   DISPLAY CART
-===================================== */
 
 function displayCart() {
 
@@ -1299,11 +1208,6 @@ function displayCart() {
   updateCheckoutButton();
 }
 
-
-/* =====================================
-   CLEAR CART
-===================================== */
-
 document.getElementById("clearCart").onclick = function() {
 
   if (Object.keys(cart).length === 0) return;
@@ -1314,11 +1218,6 @@ document.getElementById("clearCart").onclick = function() {
   displayCart();
 };
 
-
-/* =====================================
-   CHECKOUT BUTTON
-===================================== */
-
 function updateCheckoutButton() {
 
   checkoutButton.disabled =
@@ -1327,11 +1226,6 @@ function updateCheckoutButton() {
     Object.keys(cart).length === 0 ||
     checkoutInProgress;
 }
-
-
-/* =====================================
-   TRACKING TOKEN
-===================================== */
 
 function generateTrackingToken() {
 
@@ -1346,11 +1240,6 @@ function generateTrackingToken() {
     .map(value => value.toString(16).padStart(2,"0"))
     .join("");
 }
-
-
-/* =====================================
-   CHECKOUT
-===================================== */
 
 checkoutButton.onclick = async function() {
 
@@ -1458,11 +1347,6 @@ checkoutButton.onclick = async function() {
   }
 };
 
-
-/* =====================================
-   DISPLAY TICKETS
-===================================== */
-
 function displayTickets() {
 
   const ticketList = document.getElementById("ticketList");
@@ -1547,8 +1431,6 @@ function displayTickets() {
       ` : ""}
     `;
 
-    /* LIVE TRACKING BUTTON */
-
     const trackingButton = card.querySelector(".ticket-update");
 
     if (!isReady && !isCancelled) {
@@ -1558,8 +1440,6 @@ function displayTickets() {
     } else {
       trackingButton.disabled = true;
     }
-
-    /* CUSTOMER CANCELLATION */
 
     if (isQueued) {
       const cancelButton = card.querySelector(".ticket-cancel");
@@ -1572,11 +1452,6 @@ function displayTickets() {
     ticketList.appendChild(card);
   });
 }
-
-
-/* =====================================
-   LIVE ORDER TRACKING POPUP
-===================================== */
 
 function openTrackingPopup(ticket) {
   trackingTicket = ticket;
@@ -1673,9 +1548,6 @@ function renderTrackingTimeline(ticket) {
   document.getElementById("trackingFooter").textContent = footer;
 }
 
-
-/* TRACKING POPUP BUTTONS */
-
 document.getElementById("closeTracking").onclick = closeTrackingPopup;
 document.getElementById("trackingDone").onclick = closeTrackingPopup;
 
@@ -1686,11 +1558,6 @@ document.getElementById("trackingPopup").onclick = function(event) {
 document.addEventListener("keydown",function(event) {
   if (event.key === "Escape") closeTrackingPopup();
 });
-
-
-/* =====================================
-   CANCEL QUEUED CUSTOMER ORDER
-===================================== */
 
 async function cancelCustomerOrder(ticket,button) {
 
@@ -1758,11 +1625,6 @@ async function cancelCustomerOrder(ticket,button) {
   }
 }
 
-
-/* =====================================
-   REFRESH ORDER STATUS
-===================================== */
-
 async function refreshTicketStatus(ticket) {
 
   if (!ticket.trackingToken) {
@@ -1813,17 +1675,10 @@ async function refreshTicketStatus(ticket) {
       renderTrackingTimeline(trackingTicket);
     }
 
-    checkAllTicketsCompleted();
-
   } catch(error) {
     console.error("Order Status Error:",ticket.number,error.message);
   }
 }
-
-
-/* =====================================
-   AUTOMATIC STATUS REFRESH
-===================================== */
 
 function startStatusPolling() {
 
@@ -1854,32 +1709,6 @@ function startStatusPolling() {
   checkOrders();
 }
 
-
-/* =====================================
-   CHECK IF ALL TICKETS ARE READY
-===================================== */
-
-function checkAllTicketsCompleted() {
-
-  if (
-    tickets.length > 0 &&
-    tickets.every(ticket => ticket.status === "Ready") &&
-    !thankYouShown
-  ) {
-
-    thankYouShown = true;
-
-    setTimeout(function() {
-      document.getElementById("thankyouPopup").classList.add("show");
-    },700);
-  }
-}
-
-
-/* =====================================
-   RESET CUSTOMER SESSION
-===================================== */
-
 function resetWebsite() {
 
   document.getElementById("thankyouPopup").classList.remove("show");
@@ -1896,7 +1725,6 @@ function resetWebsite() {
   cart = {};
   tickets = [];
 
-  thankYouShown = false;
   checkoutInProgress = false;
 
   document.getElementById("customerName").value = "";
@@ -1923,9 +1751,6 @@ function resetWebsite() {
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
-
-/* CUSTOMER LOG OUT */
-
 document.getElementById("logoutButton").onclick = function() {
   if (!customer) return;
 
@@ -1936,14 +1761,8 @@ document.getElementById("logoutButton").onclick = function() {
   if (!confirmed) return;
 
   resetWebsite();
-
-  alert(
-    "You Have Logged Out Successfully. Your Orders Are Still Saved In QWELLA."
-  );
+  document.getElementById("thankyouPopup").classList.add("show");
 };
-
-
-/* THANK YOU POPUP */
 
 document.getElementById("thankyouPopup").onclick = resetWebsite;
 
@@ -1951,11 +1770,6 @@ document.getElementById("resetWebsite").onclick = function(event) {
   event.stopPropagation();
   resetWebsite();
 };
-
-
-/* =====================================
-   START QWELLA
-===================================== */
 
 restoreCustomerSession();
 
@@ -1966,7 +1780,6 @@ loadMenuFromSupabase();
 
 if (tickets.length > 0) {
   startStatusPolling();
-  checkAllTicketsCompleted();
 }
 
 </script>
